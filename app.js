@@ -22,10 +22,11 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/', indexRouter);
 app.use('/users', usersRouter);
+app.use('/roles', require('./routes/roles'));
 app.use('/api/v1/products', require('./routes/products'))
 app.use('/api/v1/categories', require('./routes/categories'))
 
-mongoose.connect('mongodb://localhost:27017/NNPTUD-C5');
+mongoose.connect('mongodb://admin:123456@localhost:27017/NNPTUD-C5?authSource=admin');
 mongoose.connection.on('connected', function () {
   console.log("connected");
 })
@@ -41,12 +42,16 @@ app.use(function (req, res, next) {
 // error handler
 app.use(function (err, req, res, next) {
   // set locals, only providing error in development
-  res.locals.message = err.message;
-  res.locals.error = req.app.get('env') === 'development' ? err : {};
+  const message = err.message;
+  const error = req.app.get('env') === 'development' ? err : {};
 
-  // render the error page
+  // render the error page or send JSON
   res.status(err.status || 500);
-  res.render('error');
+  if (req.originalUrl.startsWith('/api') || req.headers.accept?.includes('application/json')) {
+    res.json({ message, error });
+  } else {
+    res.render('error', { message, error });
+  }
 });
 
 module.exports = app;
